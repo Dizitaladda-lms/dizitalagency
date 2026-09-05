@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/Contact",
+        destination: "/contact-us",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
