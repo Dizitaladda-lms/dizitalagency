@@ -789,14 +789,14 @@ export default function AboutPage() {
 
             <div className="flex flex-wrap justify-center gap-4">
               <a
-                href="/contact"
+                href="/contact-us"
                 className="group inline-flex items-center gap-3 px-8 py-4 bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(168,85,247,0.5)]"
               >
                 Book Consultation
                 <Arrow className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </a>
               <a
-                href="/contact"
+                href="/contact-us"
                 className="group inline-flex items-center gap-3 px-8 py-4 border border-white/[0.1] hover:border-purple-400 hover:bg-purple-500/10 text-white text-sm font-bold uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105"
               >
                 Request Proposal

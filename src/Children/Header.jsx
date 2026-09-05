@@ -153,7 +153,7 @@ export default function Header() {
 
           {/* Desktop CTA */}
           <Link
-            href="/Contact"
+            href="/contact-us"
             className="hidden lg:block px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold text-white shadow-lg hover:scale-105 transition-all duration-300"
           >
             Get in touch
@@ -243,7 +243,7 @@ export default function Header() {
           {/* Mobile CTA */}
           <div className="mt-8">
             <Link
-              href="/contact"
+              href="/contact-us"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full block px-8 py-4 bg-purple-600 hover:bg-purple-700 rounded-2xl font-bold text-white shadow-2xl shadow-purple-500/50 hover:scale-105 transition-all duration-300 text-center"
             >
