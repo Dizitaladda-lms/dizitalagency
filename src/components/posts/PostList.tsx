@@ -7,6 +7,7 @@ import { BlogPost, ApiResponse } from '@/types/blog'
 import PostCard from './PostCard'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { toDto } from '@/lib/blog-dto'
 
 type StatusFilter = 'all' | 'draft' | 'published' | 'archived'
 
@@ -47,7 +48,7 @@ export default function PostList() {
       const json: ApiResponse<BlogPost[]> = await res.json()
 
       if (json.data) {
-        let sorted = [...json.data]
+        let sorted = json.data.map(toDto)
         if (sortOrder === 'oldest') {
           sorted.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
         } else if (sortOrder === 'title') {
@@ -88,9 +89,9 @@ export default function PostList() {
   const handleToggleStatus = async (post: BlogPost) => {
     const newStatus = post.status === 'published' ? 'draft' : 'published'
     await fetch(`/api/posts/${post.id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...post, status: newStatus }),
+      body: JSON.stringify({ status: newStatus }),
     })
     fetchPosts()
   }

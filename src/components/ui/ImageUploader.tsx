@@ -16,10 +16,15 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [urlInput, setUrlInput] = useState('')
+  const [isFocused, setIsFocused] = useState(false)
 
   const uploadFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Only JPEG, PNG, and WebP images are accepted')
+      return
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Images must be 4 MB or smaller')
       return
     }
 
@@ -62,9 +67,10 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
       }
     }
 
+    if (!isFocused) return
     window.addEventListener('paste', handlePaste)
     return () => window.removeEventListener('paste', handlePaste)
-  }, [uploadFile])
+  }, [uploadFile, isFocused])
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -96,7 +102,13 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
   }
 
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2"
+      onFocusCapture={() => setIsFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsFocused(false)
+      }}
+    >
       {label && <label className="block text-sm font-medium text-gray-700">{label}</label>}
 
       {value ? (
@@ -141,16 +153,16 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
               <p className="text-sm text-gray-600">
                 Drag & drop, click to browse, or paste from clipboard
               </p>
-              <p className="text-xs text-gray-400">JPEG, PNG, GIF, WebP accepted</p>
+              <p className="text-xs text-gray-400">JPEG, PNG, WebP accepted (4 MB max)</p>
             </div>
           )}
         </div>
       )}
 
-      <input
+        <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
+          accept="image/jpeg,image/png,image/webp"
         onChange={handleFileChange}
         className="hidden"
       />

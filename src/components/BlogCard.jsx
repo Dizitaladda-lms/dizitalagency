@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./BlogCard.module.css";
+import { safeCoverImage } from "@/lib/cover-image";
 
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(value));
@@ -14,11 +15,9 @@ const toExcerpt = (html) => {
 
 const BlogCard = ({ blog }) => {
   if (!blog) return null;
-  const rawCover = blog.coverImage?.trim();
-  const isExternalCover = Boolean(rawCover && /^(https?:)?\/\//i.test(rawCover));
-  const hasCover = Boolean(rawCover);
-  const cover = hasCover ? rawCover : "/placeholder.svg";
-  const description = blog.metaDescription || toExcerpt(blog.content);
+  const cover = safeCoverImage(blog.coverImage || blog.cover_image_url);
+  const hasCover = cover !== "/placeholder.svg";
+  const description = blog.metaDescription || blog.meta_description || blog.excerpt || toExcerpt(blog.content);
   const primaryTag = blog.tags?.[0];
 
   return (
@@ -37,7 +36,7 @@ const BlogCard = ({ blog }) => {
           sizes="(max-width: 600px) 100vw, (max-width: 1200px) 380px, 420px"
           priority={false}
           style={{ objectFit: "cover" }}
-          unoptimized={isExternalCover}
+          unoptimized={cover.startsWith('https://')}
         />
         {!hasCover ? <span className={styles.placeholderText}>No cover image</span> : null}
       </Link>

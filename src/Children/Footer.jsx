@@ -1,6 +1,8 @@
-'use client';
+﻿'use client';
 
-import { MapPin, Phone, Mail, Facebook, Twitter, Linkedin, Instagram, Youtube } from 'lucide-react';
+import { MapPin, Phone, Mail, Facebook, Linkedin, Instagram } from 'lucide-react';
+import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/site-contact';
 
 export default function Footer() {
   return (
@@ -35,7 +37,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-cyan-400" />
-                <span>Info@digitaladdagagency.com</span>
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
               </div>
             </div>
           </div>
@@ -44,11 +46,15 @@ export default function Footer() {
           <div className="lg:col-span-2">
             <h3 className="text-lg font-bold text-white mb-6">Services</h3>
             <ul className="space-y-3 text-gray-400 text-sm">
-              {['SEO & AI SEO', 'Social Media Marketing', 'PPC Advertising', 'Content Strategy', 'Web Development', 'Brand Identity'].map((item) => (
+              {[
+                ['SEO & AI SEO', '/services/seo'], ['Social Media Marketing', '/services/social-media-marketing'],
+                ['PPC Advertising', '/services/ppc'], ['Content Strategy', '/services/content-writing'],
+                ['Web Development', '/services/website-designing'], ['Brand Identity', '/services/graphic-design'],
+              ].map(([item, href]) => (
                 <li key={item}>
-                  <a href="#" className="hover:text-cyan-400 transition block">
+                  <Link href={href} className="hover:text-cyan-400 transition block">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -58,11 +64,14 @@ export default function Footer() {
           <div className="lg:col-span-2">
             <h3 className="text-lg font-bold text-white mb-6">Company</h3>
             <ul className="space-y-3 text-gray-400 text-sm">
-              {['About Us', 'Careers', 'Case Studies', 'Blog', 'Contact'].map((item) => (
+              {[
+                ['About Us', '/Aboutus'], ['Careers', '/contact-us'], ['Case Studies', '/Portfolio'],
+                ['Blog', '/blogs'], ['Contact', '/contact-us'],
+              ].map(([item, href]) => (
                 <li key={item}>
-                  <a href="#" className="hover:text-cyan-400 transition block">
+                  <Link href={href} className="hover:text-cyan-400 transition block">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -95,7 +104,7 @@ export default function Footer() {
               />
               
               <a
-                href="https://maps.google.com/maps?q=Digital+Adda+Agency+Gurugram"
+                href="https://maps.google.com/maps?q=Digital+Adda+Agency+Greater+Kailash+II+New+Delhi"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="absolute bottom-4 left-4 bg-purple-600 hover:bg-purple-700 backdrop-blur-lg border border-cyan-400/30 px-5 py-2.5 rounded-full text-cyan-300 text-sm font-semibold hover:scale-105 transition-all duration-300 flex items-center gap-2 shadow-lg"
@@ -110,14 +119,20 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-16 pt-10 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-6 text-sm">
           <p className="text-gray-500">
-            © 2025 Digital Adda • Made with <span className="text-cyan-400">♥</span> in India
+            © {new Date().getFullYear()} Digital Adda • Made with <span className="text-cyan-400">♥</span> in India
           </p>
 
           <div className="flex gap-5">
-            {[Facebook, Twitter, Linkedin, Instagram, Youtube].map((Icon, i) => (
+            {[
+              [Facebook, 'https://www.facebook.com/profile.php?id=61571980529782'],
+              [Linkedin, 'https://www.linkedin.com/in/digitaladda-agency-283322372/'],
+              [Instagram, 'https://www.instagram.com/digitaladdaagency/'],
+            ].map(([Icon, href], i) => (
               <a
                 key={i}
-                href="#"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-11 h-11 rounded-full bg-gray-800/40 border border-gray-700 flex items-center justify-center hover:border-cyan-500 hover:bg-cyan-500/10 transition-all group"
               >
                 <Icon className="w-5 h-5 text-gray-500 group-hover:text-cyan-400 transition" />

@@ -1,142 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { z } from 'zod'
 import prisma from '@/lib/prisma'
-import { generateArticleSchema } from '@/lib/schema-generator'
-import { calculateReadTime, calculateWordCount } from '@/lib/utils'
+import { requireAdmin } from '@/lib/require-admin'
+import { hasValidRequestOrigin } from '@/lib/origin-check'
+import { postSchema } from '@/lib/post-validation'
+import { toPrismaPostData } from '@/lib/post-data'
+import { toDto } from '@/lib/blog-dto'
 
-const postInsertSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  slug: z.string().min(1, 'Slug is required'),
-  excerpt: z.string().optional().default(''),
-  content: z.string().min(1, 'Content is required'),
-  cover_image_url: z.string().optional().default(''),
-  cover_image_alt: z.string().optional().default(''),
-  status: z.enum(['draft', 'published', 'archived']),
-  category: z.string().optional().default(''),
-  tags: z.array(z.string()).default([]),
-  meta_title: z.string().optional().default(''),
-  meta_description: z.string().optional().default(''),
-  meta_keywords: z.string().optional().default(''),
-  canonical_url: z.string().optional().default(''),
-  og_title: z.string().optional().default(''),
-  og_description: z.string().optional().default(''),
-  og_image_url: z.string().optional().default(''),
-  twitter_title: z.string().optional().default(''),
-  twitter_description: z.string().optional().default(''),
-  twitter_image_url: z.string().optional().default(''),
-  robots_directive: z.string().default('index, follow'),
-  schema_json: z.string().optional().default(''),
-  author_name: z.string().default('Admin'),
-  author_url: z.string().optional().default(''),
-  published_at: z.string().optional().nullable(),
-})
+const publishedWhere = { status: 'published', publishedAt: { lte: new Date() } }
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const status = searchParams.get('status')
-    const search = searchParams.get('search')
-    const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10))
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') ?? '10', 10)))
+    const page = Number(searchParams.get('page') ?? '1')
+    const limit = Number(searchParams.get('limit') ?? '10')
+    if (!Number.isInteger(page) || page < 1 || page > 100_000 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return NextResponse.json({ error: 'Invalid pagination' }, { status: 400 })
+    }
+
+    const admin = await requireAdmin(request)
+    const requestedStatus = searchParams.get('status')
+    if (admin && requestedStatus && !['draft', 'published', 'archived'].includes(requestedStatus)) {
+      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    }
+    const search = searchParams.get('search')?.slice(0, 200)
+    const searchFilter = search ? { title: { contains: search, mode: 'insensitive' as const } } : {}
+    const where = admin
+      ? { ...(requestedStatus ? { status: requestedStatus } : {}), ...searchFilter }
+      : { ...publishedWhere, ...searchFilter }
     const skip = (page - 1) * limit
-
-    const where: any = {}
-    if (status) where.status = status
-    if (search) where.title = { contains: search, mode: 'insensitive' }
-
     const [data, total] = await Promise.all([
-      prisma.blog.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-      }),
+      prisma.blog.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: limit }),
       prisma.blog.count({ where }),
     ])
-
-    const totalPages = Math.ceil(total / limit)
-
-    return NextResponse.json({ data, total, page, totalPages })
+    return NextResponse.json({ data: data.map(toDto), total, page, totalPages: Math.ceil(total / limit) })
   } catch (error) {
-    console.error("GET /api/posts error:", error)
+    console.error('GET /api/posts error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasValidRequestOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
+
   try {
-    const body = await request.json()
-    const parsed = postInsertSchema.safeParse(body)
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || 'Validation failed' },
-        { status: 400 }
-      )
-    }
-
-    const data = parsed.data
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || ''
-
-    // Check slug uniqueness
-    const existing = await prisma.blog.findUnique({
-      where: { slug: data.slug },
-      select: { id: true }
-    })
-
-    if (existing) {
-      return NextResponse.json({ error: 'Slug already exists' }, { status: 400 })
-    }
-
-    const wordCount = calculateWordCount(data.content)
-    const readTime = calculateReadTime(data.content)
-
-    const publishedAt = data.status === 'published'
-      ? (data.published_at ? new Date(data.published_at) : new Date())
-      : (data.published_at ? new Date(data.published_at) : null)
-
-    const postData: any = {
-      title: data.title,
-      slug: data.slug,
-      excerpt: data.excerpt || null,
-      content: data.content,
-      status: data.status,
-      coverImage: data.cover_image_url || null,
-      coverImageAlt: data.cover_image_alt || null,
-      category: data.category || null,
-      tags: data.tags,
-      metaTitle: data.meta_title || null,
-      metaDescription: data.meta_description || null,
-      metaKeywords: data.meta_keywords || null,
-      canonicalUrl: data.canonical_url || null,
-      ogTitle: data.og_title || null,
-      ogDescription: data.og_description || null,
-      ogImage: data.og_image_url || null,
-      twitterTitle: data.twitter_title || null,
-      twitterDescription: data.twitter_description || null,
-      twitterImage: data.twitter_image_url || null,
-      robotsDirective: data.robots_directive,
-      schemaJson: '',
-      authorName: data.author_name,
-      authorUrl: data.author_url || null,
-      wordCount: wordCount,
-      readTime: readTime,
-      publishedAt
-    }
-
-    postData.schemaJson = generateArticleSchema({
-      ...postData,
-      og_image_url: postData.ogImage,
-      cover_image_url: postData.coverImage
-    }, siteUrl)
-
-    const created = await prisma.blog.create({
-      data: postData
-    })
-
-    return NextResponse.json({ data: created }, { status: 201 })
+    const parsed = postSchema.safeParse(await request.json())
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Validation failed' }, { status: 400 })
+    const created = await prisma.blog.create({ data: toPrismaPostData(parsed.data, process.env.NEXT_PUBLIC_SITE_URL || '') })
+    return NextResponse.json({ data: toDto(created) }, { status: 201 })
   } catch (error) {
-    console.error("POST /api/posts error:", error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      return NextResponse.json({ error: 'Slug already exists' }, { status: 409 })
+    }
+    console.error('POST /api/posts error:', error)
+    return NextResponse.json({ error: 'Unable to create post' }, { status: 500 })
   }
 }

@@ -1,97 +1,53 @@
-## Production Blog System with Admin Panel
+# DizitalAdda website and blog CMS
 
-A production-ready blog CMS built with Next.js App Router, Prisma, PostgreSQL, cookie-based admin auth, and ImgBB image uploads.
+Next.js 16 App Router site with a Prisma/PostgreSQL blog CMS and JWT protected admin panel.
 
-## Features
+## Environment variables
 
-- Public blog list: `/blogs`
-- Public blog details: `/blog/[slug]`
-- Admin login: `/admin/login`
-- Admin dashboard: `/admin/dashboard`
-- Admin blog management: `/admin/blogs`
-- Create and edit posts:
-  - `/admin/blogs/create`
-  - `/admin/blogs/edit/[id]`
-- Rich text editing with TipTap
-- SEO metadata fields and JSON-LD schema support per post
-- Slug auto-generation with manual override
-- Input validation + HTML sanitization
-- Protected admin API routes with session + CSRF validation
+Copy `.env.example` to `.env` and set the following values:
 
-## Tech Stack
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL runtime connection URL (pooler URL is supported) |
+| `DIRECT_URL` | Direct PostgreSQL connection URL used by Prisma migrations |
+| `JWT_SECRET` | Random signing secret, at least 32 characters |
+| `ADMIN_EMAIL` | Admin sign-in email |
+| `ADMIN_PASSWORD` | Admin sign-in password |
+| `NEXT_PUBLIC_SITE_URL` | Canonical public site origin, without a trailing slash |
+| `IMGBB_API_KEY` | ImgBB server-side image upload key |
+| `WEB3FORMS_ACCESS_KEY` | Server-side key for popup lead submissions |
+| `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` | Web3Forms key used by the contact page; restrict this key to the site domain in Web3Forms settings |
 
-- Next.js App Router
-- PostgreSQL (Supabase session pooler compatible)
-- Prisma ORM
-- Route Handlers (REST APIs)
-- CSS Modules (no Tailwind in implemented blog/admin flows)
-- ImgBB upload API
-
-## Prisma Blog Model
-
-`prisma/schema.prisma`
-
-- `id` (UUID primary key)
-- `title`
-- `slug` (unique)
-- `metaTitle`
-- `metaDescription`
-- `tags` (`String[]`)
-- `keywords` (`String[]`)
-- `schemas` (`Json[]`)
-- `coverImage`
-- `ogImage`
-- `content`
-- `createdAt`
-- `updatedAt`
-
-## Environment Variables
-
-```
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-ADMIN_USERNAME="admin"
-ADMIN_PASSWORD="change-me"
-ADMIN_SESSION_SECRET="replace-with-long-random-secret"
-IMGBB_API_KEY="your-imgbb-api-key"
-```
-
-## API Endpoints
-
-Public:
-
-- `GET /api/blogs`
-- `GET /api/blog/[slug]`
-
-Admin:
-
-- `POST /api/admin/login`
-- `GET /api/admin/blogs`
-- `POST /api/admin/blog`
-- `PUT /api/admin/blog/[id]`
-- `DELETE /api/admin/blog/[id]`
-
-Uploads:
-
-- `POST /api/upload`
+Never commit `.env` or production secrets. Use unique, long admin credentials and a cryptographically random JWT secret.
 
 ## Setup
 
 ```bash
-npm install
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public" npm run prepare
-npm run db:push
-npm run seed
+npm ci
+npm run prepare
+npx prisma migrate dev
 npm run dev
 ```
 
-## Build
+For a production deployment, set the environment values in the hosting provider, run `npx prisma migrate deploy`, then `npm run build` and `npm start`.
 
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public" npm run build
+## Existing data backfill
+
+Before enabling the published-only public blog filters, run this once against the production database if existing published posts have a null `publishedAt`:
+
+```sql
+UPDATE "Blog"
+SET status = 'published', "publishedAt" = "createdAt"
+WHERE "publishedAt" IS NULL;
 ```
 
-## Notes
+Review the affected rows first if drafts also have null `publishedAt`; the statement intentionally publishes every such row as requested.
 
-- Admin pages and Prisma-backed pages are configured as dynamic routes to avoid build-time database prerender errors.
-- Legacy routes (`/admin/blog*`, `/blog`) are preserved as redirects for compatibility.
+## Main routes
+
+- Public articles: `/blogs`, `/blog/[slug]`
+- Admin: `/admin/login`, `/admin/dashboard`, `/admin/blogs`
+- Public blog APIs: `GET /api/blogs`, `GET /api/blog/[slug]`
+- Admin post APIs: `GET/POST /api/posts`, `GET/PUT/PATCH/DELETE /api/posts/[id]`
+- Uploads: `POST /api/upload`
+- Lead form: `POST /api/lead`

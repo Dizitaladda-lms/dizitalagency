@@ -10,6 +10,8 @@ export default function Header() {
   const [chatOpen, setChatOpen] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [leadError, setLeadError] = useState('');
+  const [leadSending, setLeadSending] = useState(false);
 
   const navItems = [
     { name: "Services", hasDropdown: true, href: "/" },
@@ -67,28 +69,26 @@ export default function Header() {
   }, []);
 
   // Handle form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const data = {
-      name: formData.get('name'),
-      email: formData.get('email'),
-      phone: formData.get('phone'),
-      service: formData.get('service'),
-      message: formData.get('message'),
-    };
-    
-    console.log('Form submitted:', data);
-    
-    // Show success message
-    setShowSuccess(true);
-    
-    // Auto close after 3 seconds
-    setTimeout(() => {
-      setPopupOpen(false);
-      setShowSuccess(false);
+    setLeadSending(true);
+    setLeadError('');
+    try {
+      const response = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(formData.entries())),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Unable to send your request. Please try again.');
+      setShowSuccess(true);
       e.target.reset();
-    }, 3000);
+    } catch (error) {
+      setLeadError(error instanceof Error ? error.message : 'Unable to send your request. Please try again.');
+    } finally {
+      setLeadSending(false);
+    }
   };
 
   return (
@@ -290,6 +290,7 @@ export default function Header() {
                   </div>
 
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                     {/* Grid layout: 1 column on mobile, 2 columns on desktop */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Full Name */}
@@ -371,10 +372,12 @@ export default function Header() {
 
                     <button
                       type="submit"
-                      className="w-full py-3 bg-purple-600 hover:bg-purple-700 rounded-xl font-semibold text-white shadow-lg hover:scale-[1.02] transition-transform duration-300 text-sm md:text-base"
+                      disabled={leadSending}
+                      className="w-full py-3 bg-purple-600 hover:bg-purple-700 disabled:opacity-60 rounded-xl font-semibold text-white shadow-lg hover:scale-[1.02] transition-transform duration-300 text-sm md:text-base"
                     >
-                      Send Message
+                      {leadSending ? 'Sending...' : 'Send Message'}
                     </button>
+                    {leadError && <p role="alert" className="text-red-300 text-sm">{leadError}</p>}
                   </form>
                 </>
               ) : (
@@ -395,7 +398,7 @@ export default function Header() {
 
       {/* FLOATING WHATSAPP BUTTON */}
       <a
-        href="https://wa.me/9355121681"
+        href="https://wa.me/919355121681"
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 right-6 z-50 bg-green-500 hover:bg-green-600 text-white p-4 rounded-full shadow-lg hover:scale-110 transition-all duration-300"

@@ -49,7 +49,7 @@ export default function HeroSection() {
         }
       });
     }
-  }, [activeSide, isMuted]);
+  }, [activeSide]);
 
   useEffect(() => {
     const left = leftVideoRef.current;
@@ -90,7 +90,8 @@ export default function HeroSection() {
             ref={leftVideoRef}
             className="absolute inset-0 w-full h-full object-cover object-[50%_40%] block"
             playsInline
-            preload="auto"
+            preload="metadata"
+            poster="/placeholder.svg"
             onEnded={handleLeftEnded}
           >
             <source src={leftVideoSrc} type="video/mp4" />
@@ -118,7 +119,8 @@ export default function HeroSection() {
             ref={rightVideoRef}
             className="absolute inset-0 w-full h-full object-cover block"
             playsInline
-            preload="auto"
+            preload="metadata"
+            poster="/placeholder.svg"
             onEnded={handleRightEnded}
           >
             <source src={rightVideoSrc} type="video/mp4" />

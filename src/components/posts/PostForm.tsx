@@ -61,6 +61,13 @@ const SEO_FIELDS = [
   'meta_title', 'meta_description', 'canonical_url',
 ] as const
 
+const toLocalDateTimeInput = (value?: string | null) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
 export default function PostForm({ initialData, postId, mode }: PostFormProps) {
   const router = useRouter()
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -101,7 +108,7 @@ export default function PostForm({ initialData, postId, mode }: PostFormProps) {
       schema_json: initialData?.schema_json ?? '',
       author_name: initialData?.author_name ?? 'Admin',
       author_url: initialData?.author_url ?? '',
-      published_at: initialData?.published_at ? new Date(initialData.published_at).toISOString().slice(0, 16) : '',
+      published_at: toLocalDateTimeInput(initialData?.published_at),
     },
   })
 
@@ -168,11 +175,15 @@ export default function PostForm({ initialData, postId, mode }: PostFormProps) {
     try {
       const url = mode === 'create' ? '/api/posts' : `/api/posts/${postId}`
       const method = mode === 'create' ? 'POST' : 'PUT'
+      const payload = {
+        ...data,
+        published_at: data.published_at ? new Date(data.published_at).toISOString() : null,
+      }
 
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       })
 
       const json = await res.json()
@@ -376,9 +387,7 @@ export default function PostForm({ initialData, postId, mode }: PostFormProps) {
                     if (e.target.value === 'published') {
                       const currentPub = watch('published_at')
                       if (!currentPub) {
-                        const now = new Date()
-                        now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
-                        setValue('published_at', now.toISOString().slice(0, 16))
+                        setValue('published_at', toLocalDateTimeInput(new Date().toISOString()))
                       }
                     }
                   }}

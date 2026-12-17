@@ -43,7 +43,7 @@ export default function PortfolioProjectForm() {
     setResult("Sending...");
 
     const formDataToSend = new FormData();
-    formDataToSend.append("access_key", "8b5d3f99-8f11-4cfc-bcab-35143aba7bc4");
+    formDataToSend.append("access_key", process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || '');
     formDataToSend.append("name", formData.name);
     formDataToSend.append("email", formData.email);
     formDataToSend.append("phone", formData.phone);

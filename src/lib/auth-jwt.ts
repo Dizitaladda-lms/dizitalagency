@@ -1,20 +1,28 @@
-import { SignJWT, jwtVerify } from 'jose'
+import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
 
-const SECRET = new TextEncoder().encode(process.env.JWT_SECRET!)
+const jwtSecret = process.env.JWT_SECRET
+export const adminEmail = process.env.ADMIN_EMAIL || ''
+export const adminPassword = process.env.ADMIN_PASSWORD || ''
+
+if (!jwtSecret || jwtSecret.length < 32 || !adminEmail || !adminPassword) {
+  throw new Error('JWT_SECRET (32+ characters), ADMIN_EMAIL, and ADMIN_PASSWORD are required')
+}
+
+const SECRET = new TextEncoder().encode(jwtSecret)
 const COOKIE_NAME = 'admin_token'
 
 export async function signToken(payload: Record<string, unknown>) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime('8h')
     .sign(SECRET)
 }
 
-export async function verifyToken(token: string) {
+export async function verifyToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET)
+    const { payload } = await jwtVerify(token, SECRET, { algorithms: ['HS256'] })
     return payload
   } catch {
     return null
@@ -29,6 +37,5 @@ export async function getAuthToken() {
 export async function isAuthenticated() {
   const token = await getAuthToken()
   if (!token) return false
-  const payload = await verifyToken(token)
-  return payload !== null
+  return (await verifyToken(token))?.role === 'admin'
 }

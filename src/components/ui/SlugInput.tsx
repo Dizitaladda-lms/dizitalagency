@@ -17,7 +17,6 @@ function sanitizeSlug(input: string): string {
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9-]/g, '')
     .replace(/-{2,}/g, '-')
-    .replace(/^-|-$/g, '')
 }
 
 export default function SlugInput({ value, onChange, postId }: SlugInputProps) {
@@ -58,6 +57,8 @@ export default function SlugInput({ value, onChange, postId }: SlugInputProps) {
     onChange(sanitized)
   }
 
+  const handleBlur = () => onChange(value.replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-'))
+
   return (
     <div className="relative">
       <div className="flex items-center border border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500 overflow-hidden">
@@ -68,6 +69,7 @@ export default function SlugInput({ value, onChange, postId }: SlugInputProps) {
           type="text"
           value={value}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder="post-slug"
           className="flex-1 px-3 py-2 text-sm outline-none bg-white"
         />

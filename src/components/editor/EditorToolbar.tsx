@@ -75,7 +75,7 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
   const handleImage = async () => {
     const fileInput = document.createElement('input')
     fileInput.type = 'file'
-    fileInput.accept = 'image/jpeg,image/png,image/gif,image/webp'
+    fileInput.accept = 'image/jpeg,image/png,image/webp'
     fileInput.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0]
       if (!file) return

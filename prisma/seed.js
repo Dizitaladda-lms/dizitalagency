@@ -21,8 +21,7 @@ const seedBlogs = [
   {
     title: "Launching a Multi-tenant Content Engine",
     tags: ["Next.js", "Architecture", "Prisma"],
-    keywords: ["nextjs", "multi-tenant", "prisma"],
-    schemas: [],
+    status: "published",
     coverImage: "/placeholder.svg",
     content: demoContent(
       "Scale without rebuilding",
@@ -32,8 +31,7 @@ const seedBlogs = [
   {
     title: "Authoring Experience with TipTap",
     tags: ["Editor", "TipTap", "Admin"],
-    keywords: ["tiptap", "editor", "blog cms"],
-    schemas: [],
+    status: "published",
     coverImage: "/placeholder.svg",
     content: demoContent(
       "Rich text without plugins",
@@ -43,8 +41,7 @@ const seedBlogs = [
   {
     title: "Improving SEO for Content-heavy Sites",
     tags: ["SEO", "Content", "Performance"],
-    keywords: ["seo", "meta", "structured data"],
-    schemas: [],
+    status: "published",
     coverImage: "/placeholder.svg",
     content: demoContent(
       "Metadata and related posts",
@@ -61,12 +58,14 @@ async function main() {
       where: { slug },
       update: {
         ...blog,
+        publishedAt: new Date(),
         metaTitle: blog.title,
         metaDescription: "Production-ready blog post seeded for initial setup.",
         slug,
       },
       create: {
         ...blog,
+        publishedAt: new Date(),
         metaTitle: blog.title,
         metaDescription: "Production-ready blog post seeded for initial setup.",
         slug,

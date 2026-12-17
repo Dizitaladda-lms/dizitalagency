@@ -4,7 +4,9 @@ import prisma from "@/lib/prisma";
 export async function GET(request, { params }) {
   try {
     const { slug } = await params;
-    const blog = await prisma.blog.findUnique({ where: { slug } });
+    const blog = await prisma.blog.findFirst({
+      where: { slug, status: 'published', publishedAt: { lte: new Date() } },
+    });
 
     if (!blog) {
       return NextResponse.json({ error: "Blog not found" }, { status: 404 });

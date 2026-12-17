@@ -1,117 +1,94 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { generateArticleSchema } from '@/lib/schema-generator'
-import { calculateReadTime, calculateWordCount } from '@/lib/utils'
+import { requireAdmin } from '@/lib/require-admin'
+import { hasValidRequestOrigin } from '@/lib/origin-check'
+import { postSchema, postStatusSchema } from '@/lib/post-validation'
+import { toPrismaPostData } from '@/lib/post-data'
+import { toDto } from '@/lib/blog-dto'
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type RouteContext = { params: Promise<{ id: string }> }
+const publishedWhere = { status: 'published', publishedAt: { lte: new Date() } }
+
+export async function GET(request: NextRequest, { params }: RouteContext) {
   try {
     const { id } = await params
-    const data = await prisma.blog.findUnique({
-      where: { id }
+    const admin = await requireAdmin(request)
+    const data = await prisma.blog.findFirst({
+      where: { id, ...(admin ? {} : publishedWhere) },
     })
-
-    if (!data) {
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 })
-    }
-
-    return NextResponse.json({ data })
+    if (!data) return NextResponse.json({ error: 'Post not found' }, { status: 404 })
+    return NextResponse.json({ data: toDto(data) })
   } catch (error) {
-    console.error("GET /api/posts/[id] error:", error)
+    console.error('GET /api/posts/[id] error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(request: NextRequest, { params }: RouteContext) {
+  const admin = await requireAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasValidRequestOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
+
   try {
+    const parsed = postSchema.safeParse(await request.json())
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Validation failed' }, { status: 400 })
     const { id } = await params
-    const body = await request.json()
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || ''
-
-    const current = await prisma.blog.findUnique({
-      where: { id },
-      select: { publishedAt: true, status: true }
-    })
-
-    if (!current) {
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 })
-    }
-
-    const wordCount = calculateWordCount(body.content ?? '')
-    const readTime = calculateReadTime(body.content ?? '')
-
-    let publishedAt = current.publishedAt
-    if (body.status === 'published' && !publishedAt) {
-      publishedAt = body.published_at ? new Date(body.published_at) : new Date()
-    } else if (body.published_at) {
-      publishedAt = new Date(body.published_at)
-    }
-
-    const updateData: any = {
-      title: body.title,
-      slug: body.slug,
-      excerpt: body.excerpt || null,
-      content: body.content,
-      status: body.status,
-      coverImage: body.cover_image_url || null,
-      coverImageAlt: body.cover_image_alt || null,
-      category: body.category || null,
-      tags: body.tags ?? [],
-      metaTitle: body.meta_title || null,
-      metaDescription: body.meta_description || null,
-      metaKeywords: body.meta_keywords || null,
-      canonicalUrl: body.canonical_url || null,
-      ogTitle: body.og_title || null,
-      ogDescription: body.og_description || null,
-      ogImage: body.og_image_url || null,
-      twitterTitle: body.twitter_title || null,
-      twitterDescription: body.twitter_description || null,
-      twitterImage: body.twitter_image_url || null,
-      robotsDirective: body.robots_directive ?? 'index, follow',
-      authorName: body.author_name ?? 'Admin',
-      authorUrl: body.author_url || null,
-      wordCount: wordCount,
-      readTime: readTime,
-      publishedAt,
-      schemaJson: '',
-    }
-
-    updateData.schemaJson = generateArticleSchema({
-      ...updateData,
-      og_image_url: updateData.ogImage,
-      cover_image_url: updateData.coverImage
-    }, siteUrl)
-
     const updated = await prisma.blog.update({
       where: { id },
-      data: updateData
+      data: toPrismaPostData(parsed.data, process.env.NEXT_PUBLIC_SITE_URL || ''),
     })
-
-    return NextResponse.json({ data: updated })
+    return NextResponse.json({ data: toDto(updated) })
   } catch (error) {
-    console.error("PUT /api/posts/[id] error:", error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      return NextResponse.json({ error: 'Slug already exists' }, { status: 409 })
+    }
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 })
+    }
+    console.error('PUT /api/posts/[id] error:', error)
+    return NextResponse.json({ error: 'Unable to update post' }, { status: 500 })
   }
 }
 
-export async function DELETE(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  const admin = await requireAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasValidRequestOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
+
+  try {
+    const parsed = postStatusSchema.safeParse(await request.json())
+    if (!parsed.success) return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    const { id } = await params
+    const current = await prisma.blog.findUnique({ where: { id }, select: { publishedAt: true } })
+    if (!current) return NextResponse.json({ error: 'Post not found' }, { status: 404 })
+    const updated = await prisma.blog.update({
+      where: { id },
+      data: {
+        status: parsed.data.status,
+        publishedAt: parsed.data.status === 'published' && !current.publishedAt ? new Date() : current.publishedAt,
+      },
+    })
+    return NextResponse.json({ data: toDto(updated) })
+  } catch (error) {
+    console.error('PATCH /api/posts/[id] error:', error)
+    return NextResponse.json({ error: 'Unable to update post status' }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: RouteContext) {
+  const admin = await requireAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasValidRequestOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
+
   try {
     const { id } = await params
-    await prisma.blog.delete({
-      where: { id }
-    })
-
+    await prisma.blog.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("DELETE /api/posts/[id] error:", error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 })
+    }
+    console.error('DELETE /api/posts/[id] error:', error)
+    return NextResponse.json({ error: 'Unable to delete post' }, { status: 500 })
   }
 }

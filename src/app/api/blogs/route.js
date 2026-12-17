@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 export async function GET() {
   try {
     const blogs = await prisma.blog.findMany({
+      where: { status: 'published', publishedAt: { lte: new Date() } },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
