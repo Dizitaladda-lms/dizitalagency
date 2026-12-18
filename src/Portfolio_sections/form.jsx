@@ -42,29 +42,18 @@ export default function PortfolioProjectForm() {
     setIsSubmitting(true);
     setResult("Sending...");
 
-    const formDataToSend = new FormData();
-    formDataToSend.append("access_key", process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || '');
-    formDataToSend.append("name", formData.name);
-    formDataToSend.append("email", formData.email);
-    formDataToSend.append("phone", formData.phone);
-    formDataToSend.append("service", formData.service.value);
-    formDataToSend.append("message", formData.message);
-
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formDataToSend
+      const response = await fetch('/api/lead', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, service: formData.service.value, source: 'Portfolio project form' }),
       });
       const data = await response.json();
-      if (data.success) {
-        setResult("Form Submitted Successfully! You can now download the portfolio PDF.");
-        setFormData({ name: '', email: '', phone: '', service: serviceOptions[0], message: '' });
-        setDownloadReady(true);
-      } else {
-        setResult(data.message || "Something went wrong. Please try again.");
-      }
+      if (!response.ok || !data.success) throw new Error(data.error || 'Something went wrong. Please try again.');
+      setResult("Form Submitted Successfully! You can now download the portfolio PDF.");
+      setFormData({ name: '', email: '', phone: '', service: serviceOptions[0], message: '' });
+      setDownloadReady(true);
     } catch (error) {
-      setResult("Failed to send message. Please try again.");
+      setResult(error instanceof Error ? error.message : 'Failed to send message. Please try again.');
     } finally {
       setIsSubmitting(false);
       setTimeout(() => setResult(""), 5000);

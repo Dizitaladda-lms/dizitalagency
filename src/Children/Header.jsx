@@ -78,7 +78,7 @@ export default function Header() {
       const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(formData.entries())),
+        body: JSON.stringify({ ...Object.fromEntries(formData.entries()), companyWebsite: formData.get('website') }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Unable to send your request. Please try again.');

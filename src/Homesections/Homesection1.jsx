@@ -5,7 +5,7 @@ import { Volume2, VolumeX } from "lucide-react";
 
 export default function HeroSection() {
   const leftVideoSrc = "/video/1.mp4";
-  const rightVideoSrc = "/video/client.mp4";
+  const rightVideoSrc = "/video/1.mp4";
 
   const leftVideoRef = useRef(null);
   const rightVideoRef = useRef(null);
@@ -49,7 +49,7 @@ export default function HeroSection() {
         }
       });
     }
-  }, [activeSide]);
+  }, [activeSide, isMuted]);
 
   useEffect(() => {
     const left = leftVideoRef.current;

@@ -16,7 +16,10 @@ Copy `.env.example` to `.env` and set the following values:
 | `NEXT_PUBLIC_SITE_URL` | Canonical public site origin, without a trailing slash |
 | `IMGBB_API_KEY` | ImgBB server-side image upload key |
 | `WEB3FORMS_ACCESS_KEY` | Server-side key for popup lead submissions |
-| `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` | Web3Forms key used by the contact page; restrict this key to the site domain in Web3Forms settings |
+| `GOOGLE_SHEETS_WEBHOOK_URL` | Google Apps Script web app URL for saving all website leads to Sheets |
+| `LEADS_WEBHOOK_SECRET` | Shared secret used to authenticate lead submissions to Apps Script |
+
+See [`google-sheets/SETUP.md`](google-sheets/SETUP.md) for the Google Sheets setup. `WEB3FORMS_ACCESS_KEY` also sends email notifications when configured.
 
 Never commit `.env` or production secrets. Use unique, long admin credentials and a cryptographically random JWT secret.
 

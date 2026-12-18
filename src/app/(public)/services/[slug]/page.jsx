@@ -82,10 +82,26 @@ export default function ServicePage({ params }) {
   const toggleFaq = (index) => setOpenFaq(openFaq === index ? null : index);
   const handleInputChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  const handleSubmit = (e) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [leadError, setLeadError] = useState('');
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
-    alert("Thank you! We will contact you soon.");
+    setIsSubmitting(true);
+    setLeadError('');
+    try {
+      const response = await fetch('/api/lead', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, websiteUrl: formData.website, source: `Service page: ${serviceName}` }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Unable to send your request. Please try again.');
+      setFormData({ name: '', phone: '', email: '', website: '', service: '' });
+      alert('Thank you! We will contact you soon.');
+    } catch (error) {
+      setLeadError(error instanceof Error ? error.message : 'Unable to send your request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // ── 404 ───────────────────────────────────────────────────────────────────
@@ -850,11 +866,13 @@ export default function ServicePage({ params }) {
                   </select>
                 </div>
               </div>
-              <button
+                  {leadError && <p role="alert" className="text-red-300 text-sm">{leadError}</p>}
+                  <button
                 type="submit"
+                disabled={isSubmitting}
                 className="inline-flex items-center gap-3 px-8 py-4 bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold uppercase tracking-[0.18em] transition-all duration-300 group hover:scale-105 hover:shadow-[0_0_30px_rgba(168,85,247,0.4)] w-full justify-center"
               >
-                Get Proposal
+                {isSubmitting ? 'Sending...' : 'Get Proposal'}
                 <Arrow className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
               </button>
             </form>
